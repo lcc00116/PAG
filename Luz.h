@@ -8,7 +8,7 @@
 #include <glm/glm.hpp>
 
 namespace PAG {
-    enum class TipoLuz {Ambbiente, Puntual, Direccional, Foco};
+    enum class TipoLuz {Ambiente, Puntual, Direccional, Foco};
 
     class Luz {
     private:

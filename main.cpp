@@ -11,6 +11,7 @@
 
 #include "GUI.h"
 #include "Renderer.h"
+#include "Luz.h"
 
 static bool arrastrando = false;      //Está pulsado el botón izquierdo?
 static double ultimoX = 0.0, ultimoY = 0.0;   //Posición del ratón en el evento anterior
@@ -227,6 +228,12 @@ int main() {
     //Creamos el modelo (una sola vez, antes del ciclo de eventos).
     //El shader program lo carga el usuario desde la ventana "Shader Program"
     PAG::Renderer::getInstancia().creaModelo();
+
+    // TEMPORAL (mientras desarrollamos): una luz ambiente blanca.
+    // Con Ia = (1, 1, 1) el resultado es exactamente el Ka del material
+    PAG::Luz luzPrueba(PAG::TipoLuz::Ambiente);
+    luzPrueba.setColorAmbiente(glm::vec3(1.0f));
+    PAG::Renderer::getInstancia().anadirLuz(luzPrueba);
 
     //Ciclo de eventos de la aplicación. La condición de parada es que la
     //ventana principal deba cerrarse. Por ejemplo, si el usuario pulsa el

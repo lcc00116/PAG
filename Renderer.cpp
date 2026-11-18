@@ -49,8 +49,14 @@ namespace PAG {
         glPolygonMode(GL_FRONT_AND_BACK, _modo == ModoVisualizacion::Alambre ? GL_LINE : GL_FILL);
 
         _shaderProgram.usar();
-        _shaderProgram.seleccionarSubrutina(
-            _modo == ModoVisualizacion::Alambre ? "colorAlambre" : "colorSolido");
+
+        if (_modo == ModoVisualizacion::Alambre) {
+            _shaderProgram.seleccionarSubrutina("colorAlambre");
+        }else if (_luces.empty()) {
+            _shaderProgram.seleccionarSubrutina("colorSolido");
+        }else {
+            aplicarLuz(_luces[0]);
+        }
 
         //Lo común a todos los modelos: proyección y visión de la cámara
         glm::mat4 vision = _camera.matrizVision();
@@ -71,6 +77,7 @@ namespace PAG {
 
             //Y su propio material: envíamos su color difuso para el modo sólido
             _shaderProgram.setUniform("uColorDifuso", modelo.getMaterial().getDifuso());
+            _shaderProgram.setUniform("uKa", modelo.getMaterial().getAmbiente());
             modelo.dibujar();
         }
     }
@@ -217,5 +224,18 @@ namespace PAG {
     //Sustituye el material del modelo 'indice' por el que recibe
     void Renderer::setMaterialModelo(std::size_t indice, Material& material) {
         _modelos.at(indice).setMaterial(material);
+    }
+
+    //Prepara el shader para dibujar con la luz seleccionada
+    void Renderer::aplicarLuz(const Luz &luz) const {
+        switch (luz.getTipo()) {
+            case TipoLuz::Ambiente:
+                _shaderProgram.seleccionarSubrutina("luzAmbiente");
+                _shaderProgram.setUniform("uIa", luz.getColorAmbiente());
+                break;
+            default:
+                _shaderProgram.seleccionarSubrutina("colorSolido");
+                break;
+        }
     }
 } // PAG
