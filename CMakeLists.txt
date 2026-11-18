@@ -25,7 +25,8 @@ add_executable( ${PROJECT_NAME} ${MY_FILES}
         Modelo.cpp
         Modelo.h
         ModoVisualizacion.h
-        Material.h)
+        Material.h
+        Luz.h)
 
 #Copia la carpeta de modelos al directorio de ejecución en cada compilación
 add_custom_target(copiar_modelos ALL
