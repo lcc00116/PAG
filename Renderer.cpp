@@ -53,12 +53,21 @@ namespace PAG {
             _modo == ModoVisualizacion::Alambre ? "colorAlambre" : "colorSolido");
 
         //Lo común a todos los modelos: proyección y visión de la cámara
+        glm::mat4 vision = _camera.matrizVision();
         glm::mat4 proyeccionVision = _camera.matrizProyeccion() * _camera.matrizVision();
 
         for (const Modelo& modelo : _modelos) {
             //Cada modelo tiene su propia transformación de modelado
             _shaderProgram.setUniform("mModelViewProj",
                                       proyeccionVision * modelo.getMatrizModelado());
+
+            //Modelado y visión (sin proyección): para pasar la posición al espacio de visión
+            glm::mat4 modeladoVision = vision * modelo.getMatrizModelado();
+            _shaderProgram.setUniform("mModelView", modeladoVision);
+
+            //Matriz de normales: inversa de la traspuesta de la parte 3x3 de modeladoVIsion
+            _shaderProgram.setUniform("mNormal",
+                                        glm::transpose(glm::inverse(glm::mat3(modeladoVision))));
 
             //Y su propio material: envíamos su color difuso para el modo sólido
             _shaderProgram.setUniform("uColorDifuso", modelo.getMaterial().getDifuso());

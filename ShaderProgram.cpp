@@ -122,6 +122,15 @@ namespace PAG {
         }
     }
 
+    //Envía una matriz de 3x3 al uniform 'nombre'
+    void ShaderProgram::setUniform(const std::string& nombre, const glm::mat3& m) const {
+        GLint loc = glGetUniformLocation(idSP, nombre.c_str());
+        if (loc != -1) {
+            //Una matriz, sin trasponer; la función cambia a la versión 3x3
+            glUniformMatrix3fv(loc, 1, GL_FALSE, &m[0][0]);
+        }
+    }
+
     void ShaderProgram::seleccionarSubrutina(const std::string &nombre) const {
         //Obtenemos el índice de la subrutina
         GLuint indice = glGetSubroutineIndex(idSP, GL_FRAGMENT_SHADER, nombre.c_str());
