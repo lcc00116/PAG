@@ -131,6 +131,13 @@ namespace PAG {
         }
     }
 
+    void ShaderProgram::setUniform(const std::string &nombre, float valor) const {
+        GLint loc = glGetUniformLocation(idSP, nombre.c_str());
+        if (loc != -1) {
+            glUniform1f(loc, valor);
+        }
+    }
+
     void ShaderProgram::seleccionarSubrutina(const std::string &nombre) const {
         //Obtenemos el índice de la subrutina
         GLuint indice = glGetSubroutineIndex(idSP, GL_FRAGMENT_SHADER, nombre.c_str());
