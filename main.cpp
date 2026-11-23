@@ -229,10 +229,10 @@ int main() {
     //El shader program lo carga el usuario desde la ventana "Shader Program"
     PAG::Renderer::getInstancia().creaModelo();
 
-    // TEMPORAL (mientras desarrollamos): una luz ambiente blanca.
-    // Con Ia = (1, 1, 1) el resultado es exactamente el Ka del material
-    PAG::Luz luzPrueba(PAG::TipoLuz::Ambiente);
-    luzPrueba.setColorAmbiente(glm::vec3(1.0f));
+    // TEMPORAL: una luz direccional que viene de arriba a la izquierda, por delante,
+    // y apunta hacia abajo, a la derecha y hacia dentro de la escena
+    PAG::Luz luzPrueba(PAG::TipoLuz::Direccional);
+    luzPrueba.setDireccion(glm::vec3(1.0f, -1.0f, -1.0f));
     PAG::Renderer::getInstancia().anadirLuz(luzPrueba);
 
     //Ciclo de eventos de la aplicación. La condición de parada es que la

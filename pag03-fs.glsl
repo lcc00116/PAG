@@ -13,6 +13,12 @@ uniform vec3 uColorDifuso;
 uniform vec3 uKa;   // Color de reflexión ambiente del material (Ka)
 uniform vec3 uIa;   // Color de la luz ambiente (Ia)
 
+uniform vec3 uKs;             // Color de reflexión especular del material (Ks)
+uniform float uNs;            // Exponente especular del material (ns)
+uniform vec3 uId;             // Color de la luz para reflexión difusa (Id)
+uniform vec3 uIs;             // Color de la luz para reflexión especular (Is)
+uniform vec3 uDireccionLuz;   // Dirección d de la luz (de la luz a la escena), en espacio de visión
+
 subroutine vec4 fCalcularColor();
 subroutine uniform fCalcularColor uMetodoColorElegido;
 
@@ -30,6 +36,27 @@ vec4 colorSolido ()
 subroutine ( fCalcularColor )
 vec4 luzAmbiente ()
 { return vec4 ( uKa * uIa, 1 ); }
+
+//Luz direccional: reflexión difusa + reflexión especular
+subroutine ( fCalcularColor )
+vec4 luzDireccional ()
+{
+    vec3 n = normalize ( entrada.normalV );  //normal de la superficie
+    vec3 l = normalize ( -uDireccionLuz );  //hacia la luz (va de la luz a la escena, por eso ponemos el signo menos)
+    vec3 v = normalize ( -entrada.posicionV ); //hacia la cámara situada en el origen
+    vec3 r = reflect ( -l, n );                  // dirección en la que rebota la luz
+
+    float nl = dot ( n, l );
+
+    //Reflexión difusa: Id * Kd * (n·l). Si la superficie está de espaldas a la luz, vale 0
+    vec3 difusa = uId * uColorDifuso * max ( nl, 0.0 );
+
+    //Reflexión especular: Is * Ks * (r·v)^ns. El step la anula si la superficie
+    //no recibe luz (nl < 0): así evitamos un 'if' en el shader
+    vec3 especular = uIs * uKs * pow ( max ( dot ( r, v ), 0.0 ), uNs ) * step ( 0.0, nl );
+
+    return vec4 ( difusa + especular, 1 );
+}
 
 void main ()
 { colorFragmento = uMetodoColorElegido (); }

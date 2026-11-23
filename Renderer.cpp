@@ -78,6 +78,8 @@ namespace PAG {
             //Y su propio material: envíamos su color difuso para el modo sólido
             _shaderProgram.setUniform("uColorDifuso", modelo.getMaterial().getDifuso());
             _shaderProgram.setUniform("uKa", modelo.getMaterial().getAmbiente());
+            _shaderProgram.setUniform("uKs", modelo.getMaterial().getEspecular());
+            _shaderProgram.setUniform("uNs", modelo.getMaterial().getExponente());
             modelo.dibujar();
         }
     }
@@ -233,6 +235,20 @@ namespace PAG {
                 _shaderProgram.seleccionarSubrutina("luzAmbiente");
                 _shaderProgram.setUniform("uIa", luz.getColorAmbiente());
                 break;
+
+            case TipoLuz::Direccional: {
+                _shaderProgram.seleccionarSubrutina("luzDireccional");
+
+                //La dirección de la luz está en coordenadas, los cálculos se hacen en espacio de visión
+                //Sólo le afecta la parte 3x3 de la matriz de visión (la rotación)
+                glm::vec3 direccionV = glm::mat3(_camera.matrizVision()) * luz.getDireccion();
+
+                _shaderProgram.setUniform("uDireccionLuz", direccionV);
+                _shaderProgram.setUniform("uId", luz.getColorDifuso());
+                _shaderProgram.setUniform("uIs", luz.getColorEspecular());
+                break;
+            }
+
             default:
                 _shaderProgram.seleccionarSubrutina("colorSolido");
                 break;
