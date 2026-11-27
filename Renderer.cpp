@@ -249,6 +249,17 @@ namespace PAG {
                 break;
             }
 
+            case TipoLuz::Puntual: {
+                _shaderProgram.seleccionarSubrutina("luzPuntual");
+
+                glm::vec3 posicionV = glm::vec3(_camera.matrizVision() * glm::vec4(luz.getPosicion(), 1.0f));
+
+                _shaderProgram.setUniform("uPosicionLuz", posicionV);
+                _shaderProgram.setUniform("uId", luz.getColorDifuso());
+                _shaderProgram.setUniform("uIs", luz.getColorEspecular());
+                break;
+            }
+
             default:
                 _shaderProgram.seleccionarSubrutina("colorSolido");
                 break;

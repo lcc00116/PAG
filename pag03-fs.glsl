@@ -18,6 +18,23 @@ uniform float uNs;            // Exponente especular del material (ns)
 uniform vec3 uId;             // Color de la luz para reflexión difusa (Id)
 uniform vec3 uIs;             // Color de la luz para reflexión especular (Is)
 uniform vec3 uDireccionLuz;   // Dirección d de la luz (de la luz a la escena), en espacio de visión
+uniform vec3 uPosicionLuz;   // Posición p de la luz, en espacio de visión
+
+vec3 reflexionDifusaEspecular ( vec3 l )
+{
+    vec3 n = normalize ( entrada.normalV ); //normal de la superficie
+    vec3 v = normalize ( -entrada.posicionV ); //hacia la cámara situada en el origen
+    vec3 r = reflect ( -l, n ); //dirección en la que rebota la luz
+    float nl = dot ( n, l); //producto escalar
+
+    //Difusa: Id * Kd * (n*l). La superficie de espaldas a la luz vale 0
+    vec3 difusa = uId * uColorDifuso * max ( nl, 0.0 );
+
+    //Especular: Is * Ks * (r*v)^ns
+    vec3 especular = uIs * uKs * pow ( max (dot ( r, v ), 0.0 ), uNs ) * step ( 0.0, nl );
+
+    return difusa + especular;
+}
 
 subroutine vec4 fCalcularColor();
 subroutine uniform fCalcularColor uMetodoColorElegido;
@@ -40,23 +57,12 @@ vec4 luzAmbiente ()
 //Luz direccional: reflexión difusa + reflexión especular
 subroutine ( fCalcularColor )
 vec4 luzDireccional ()
-{
-    vec3 n = normalize ( entrada.normalV );  //normal de la superficie
-    vec3 l = normalize ( -uDireccionLuz );  //hacia la luz (va de la luz a la escena, por eso ponemos el signo menos)
-    vec3 v = normalize ( -entrada.posicionV ); //hacia la cámara situada en el origen
-    vec3 r = reflect ( -l, n );                  // dirección en la que rebota la luz
+{ return vec4 ( reflexionDifusaEspecular ( normalize ( -uDireccionLuz ) ), 1); }
 
-    float nl = dot ( n, l );
-
-    //Reflexión difusa: Id * Kd * (n·l). Si la superficie está de espaldas a la luz, vale 0
-    vec3 difusa = uId * uColorDifuso * max ( nl, 0.0 );
-
-    //Reflexión especular: Is * Ks * (r·v)^ns. El step la anula si la superficie
-    //no recibe luz (nl < 0): así evitamos un 'if' en el shader
-    vec3 especular = uIs * uKs * pow ( max ( dot ( r, v ), 0.0 ), uNs ) * step ( 0.0, nl );
-
-    return vec4 ( difusa + especular, 1 );
-}
+//Luz puntual: l apunta desde el fragmento hacia la posición de la luz
+subroutine ( fCalcularColor )
+vec4 luzPuntual ()
+{ return vec4 ( reflexionDifusaEspecular ( normalize (uPosicionLuz - entrada.posicionV ) ), 1 ); }
 
 void main ()
 { colorFragmento = uMetodoColorElegido (); }
