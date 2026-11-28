@@ -56,11 +56,8 @@ namespace PAG {
         if (_modo == ModoVisualizacion::Alambre) {
             _shaderProgram.seleccionarSubrutina("colorAlambre");
             dibujarModelos();
-        } else if (_luces.empty()) {
-            _shaderProgram.seleccionarSubrutina("colorSolido");
-            dibujarModelos();
         } else {
-            //Una pasada de rendering por cada luz
+            //Una pasada de rendering por cada luz. Sin luces no hay pasadas: solo se ve el fondo
             for (std::size_t i = 0; i < _luces.size(); ++i) {
                 if (i == 1) {
                     //A partir de la segunda luz, el resultado se SUMA al anterior
