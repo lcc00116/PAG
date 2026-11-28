@@ -23,6 +23,7 @@ namespace PAG {
         ImGui::FileBrowser _selectorArchivo; //Ruta del OBJ que se quiere cargar
         int _modeloSeleccionado = -1;   //Posición en la lista; -1 = ninguno
         bool _cargaShaderPendiente = false;
+        int _luzSeleccionada = -1;      //Posición en la lista de luces; -1 = ninguna
 
         GUI();
 

@@ -348,6 +348,72 @@ namespace PAG {
         }
         ImGui::End();
 
+        //---------- Ventana "Lights": gestionar las luces de la escena ----------
+ImGui::SetNextWindowPos(ImVec2(440, 200), ImGuiCond_Once);
+
+if (ImGui::Begin("Lights", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    ImGui::SetWindowFontScale(1.0f);
+    Renderer& r = Renderer::getInstancia();
+
+    //Nombres de los tipos, en el mismo orden que el enum TipoLuz
+    const char* tipos[] = { "Ambient", "Point", "Directional", "Spot" };
+
+    //--- Botones para añadir una luz de cada tipo ---
+    ImGui::Text("Add:");
+    for (int t = 0; t < IM_ARRAYSIZE(tipos); ++t) {
+        ImGui::SameLine();
+        if (ImGui::Button(tipos[t])) {
+            r.anadirLuz(Luz(static_cast<TipoLuz>(t)));
+            //La nueva luz queda seleccionada (es la última de la lista)
+            _luzSeleccionada = static_cast<int>(r.numLuces()) - 1;
+        }
+    }
+
+    ImGui::Separator();
+
+    //--- Lista de luces: una línea por luz, con su tipo ---
+    for (std::size_t i = 0; i < r.numLuces(); ++i) {
+        std::string etiqueta = "Light " + std::to_string(i + 1)
+                               + " (" + tipos[static_cast<int>(r.getLuz(i).getTipo())] + ")";
+        if (ImGui::Selectable(etiqueta.c_str(), _luzSeleccionada == static_cast<int>(i))) {
+            _luzSeleccionada = static_cast<int>(i);
+        }
+    }
+
+    ImGui::Separator();
+
+    //Solo se puede borrar o editar si hay una luz seleccionada y existe
+    if (_luzSeleccionada < 0 || _luzSeleccionada >= static_cast<int>(r.numLuces())) {
+        ImGui::Text("Select a light first");
+    } else {
+        std::size_t i = static_cast<std::size_t>(_luzSeleccionada);
+
+        if (ImGui::Button("Delete selected light")) {
+            r.eliminarLuz(i);
+            _luzSeleccionada = -1;      //Ya no queda ninguna seleccionada
+        } else {
+            //Trabajamos sobre una copia de la luz y, si cambia algo, se la devolvemos al Renderer
+            Luz luz = r.getLuz(i);
+            bool cambiado = false;
+
+            //Cambiar el tipo no pierde ningún dato: Luz guarda todos los atributos a la vez
+            int tipoActual = static_cast<int>(luz.getTipo());
+            if (ImGui::Combo("Type", &tipoActual, tipos, IM_ARRAYSIZE(tipos))) {
+                luz.setTipo(static_cast<TipoLuz>(tipoActual));
+                cambiado = true;
+            }
+
+            //(aquí irán los parámetros en el siguiente commit)
+
+            //Solo avisamos al Renderer si el usuario ha tocado algo
+            if (cambiado) {
+                r.setLuz(i, luz);
+            }
+        }
+    }
+}
+ImGui::End();
+
 
         //Renderiza todos los controles dibujados en este frame y los manda a OpenGL
         ImGui::Render();
