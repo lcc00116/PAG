@@ -300,4 +300,23 @@ namespace PAG {
             }
         }
     }
+
+    //Devuelve una copia de la luz 'indice'
+    Luz Renderer::getLuz(std::size_t indice) const {
+        //'at' lanza out_of_range si la luz no existe
+        return _luces.at(indice);
+    }
+
+    //Sustituye la luz 'indice' por la que recibe
+    void Renderer::setLuz(std::size_t indice, const Luz& luz) {
+        _luces.at(indice) = luz;
+    }
+
+    //Elimina la luz 'indice'
+    void Renderer::eliminarLuz(std::size_t indice) {
+        if (indice >= _luces.size()) {
+            throw std::out_of_range("No existe esa luz");
+        }
+        _luces.erase(_luces.begin() + indice);
+    }
 } // PAG

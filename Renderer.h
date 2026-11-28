@@ -61,6 +61,9 @@ namespace PAG {
         void setFovCamara(float grados) { _camera.setFovX(grados); }
         void anadirLuz(const Luz& luz) { _luces.push_back(luz); }
         std::size_t numLuces() const { return _luces.size(); }
+        Luz getLuz(std::size_t indice) const;
+        void setLuz(std::size_t indice, const Luz& luz);
+        void eliminarLuz(std::size_t indice);
     };
 } // PAG
 
