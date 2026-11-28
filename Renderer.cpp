@@ -50,36 +50,54 @@ namespace PAG {
 
         _shaderProgram.usar();
 
+        //Primera pasada (o única): el resultado sustituye a lo que había en el buffer
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
         if (_modo == ModoVisualizacion::Alambre) {
             _shaderProgram.seleccionarSubrutina("colorAlambre");
-        }else if (_luces.empty()) {
+            dibujarModelos();
+        } else if (_luces.empty()) {
             _shaderProgram.seleccionarSubrutina("colorSolido");
-        }else {
-            aplicarLuz(_luces[0]);
+            dibujarModelos();
+        } else {
+            //Una pasada de rendering por cada luz
+            for (std::size_t i = 0; i < _luces.size(); ++i) {
+                if (i == 1) {
+                    //A partir de la segunda luz, el resultado se SUMA al anterior
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                }
+                aplicarLuz(_luces[i]);
+                dibujarModelos();
+            }
         }
+    }
 
+    //Lo común a cada pasada: recorre los modelos y envía sus matrices y su material
+    void Renderer::dibujarModelos() const {
         //Lo común a todos los modelos: proyección y visión de la cámara
         glm::mat4 vision = _camera.matrizVision();
-        glm::mat4 proyeccionVision = _camera.matrizProyeccion() * _camera.matrizVision();
+        glm::mat4 proyeccionVision = _camera.matrizProyeccion() * vision;
 
         for (const Modelo& modelo : _modelos) {
             //Cada modelo tiene su propia transformación de modelado
             _shaderProgram.setUniform("mModelViewProj",
-                                      proyeccionVision * modelo.getMatrizModelado());
+                                  proyeccionVision * modelo.getMatrizModelado());
 
             //Modelado y visión (sin proyección): para pasar la posición al espacio de visión
             glm::mat4 modeladoVision = vision * modelo.getMatrizModelado();
             _shaderProgram.setUniform("mModelView", modeladoVision);
 
-            //Matriz de normales: inversa de la traspuesta de la parte 3x3 de modeladoVIsion
+            //Matriz de normales: inversa de la traspuesta de la parte 3x3 de modeladoVision
             _shaderProgram.setUniform("mNormal",
-                                        glm::transpose(glm::inverse(glm::mat3(modeladoVision))));
+                                      glm::transpose(glm::inverse(glm::mat3(modeladoVision))));
 
-            //Y su propio material: envíamos su color difuso para el modo sólido
+            //Y su propio material: enviamos sus colores y el exponente especular
             _shaderProgram.setUniform("uColorDifuso", modelo.getMaterial().getDifuso());
             _shaderProgram.setUniform("uKa", modelo.getMaterial().getAmbiente());
             _shaderProgram.setUniform("uKs", modelo.getMaterial().getEspecular());
             _shaderProgram.setUniform("uNs", modelo.getMaterial().getExponente());
+
+            //Dibuja el modelo con todo lo que se ha configurado en el shader
             modelo.dibujar();
         }
     }
@@ -100,6 +118,8 @@ namespace PAG {
 
     void Renderer::inicializarOpenGL() {
         glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);   //Las pasadas siguientes dibujan a la misma profundidad que la primera, así que deben pasar con "menor o igual"
+        glEnable(GL_BLEND);       //Necesario para sumar el resultado de cada luz
         glEnable(GL_MULTISAMPLE);
     }
 
@@ -278,10 +298,6 @@ namespace PAG {
                 _shaderProgram.setUniform("uExponenteFoco", luz.getExponente());
                 break;
             }
-
-            default:
-                _shaderProgram.seleccionarSubrutina("colorSolido");
-                break;
         }
     }
 } // PAG

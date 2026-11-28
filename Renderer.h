@@ -27,6 +27,7 @@ namespace PAG {
 
         std::vector<Luz> _luces;
         void aplicarLuz(const Luz& luz) const;
+        void dibujarModelos() const;
 
         Renderer();
 

@@ -229,14 +229,22 @@ int main() {
     //El shader program lo carga el usuario desde la ventana "Shader Program"
     PAG::Renderer::getInstancia().creaModelo();
 
-    // TEMPORAL: un foco arriba a la izquierda que apunta hacia el modelo (el origen).
-    // La dirección va DESDE la luz HACIA la escena: origen menos posición
-    PAG::Luz luzPrueba(PAG::TipoLuz::Foco);
-    luzPrueba.setPosicion(glm::vec3(-1.0f, 1.0f, 1.5f));
-    luzPrueba.setDireccion(glm::vec3(1.0f, -1.0f, -1.5f));
-    luzPrueba.setApertura(30.0f);    // cono estrecho, para que se vea bien
-    luzPrueba.setExponente(40.0f);    // bordes suaves
-    PAG::Renderer::getInstancia().anadirLuz(luzPrueba);
+    // TEMPORAL: ambiente + foco para comprobar la multipasada
+    PAG::Luz luzAmbiente(PAG::TipoLuz::Ambiente);
+    luzAmbiente.setColorAmbiente(glm::vec3(0.5f));   // con 0.2 y el Ka del material apenas se ve
+    PAG::Renderer::getInstancia().anadirLuz(luzAmbiente);
+
+    PAG::Luz luzFoco(PAG::TipoLuz::Foco);
+    luzFoco.setPosicion(glm::vec3(-1.0f, 1.0f, 1.5f));
+    luzFoco.setDireccion(glm::vec3(1.0f, -1.0f, -1.5f));
+    luzFoco.setApertura(20.0f);
+    luzFoco.setExponente(40.0f);
+    PAG::Renderer::getInstancia().anadirLuz(luzFoco);
+
+    PAG::Luz luzDireccional(PAG::TipoLuz::Direccional);
+    luzDireccional.setDireccion(glm::vec3(1.0f, -0.5f, -1.0f));
+    luzDireccional.setColorDifuso(glm::vec3(0.3f));
+    PAG::Renderer::getInstancia().anadirLuz(luzDireccional);
 
     //Ciclo de eventos de la aplicación. La condición de parada es que la
     //ventana principal deba cerrarse. Por ejemplo, si el usuario pulsa el
