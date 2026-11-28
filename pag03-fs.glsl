@@ -10,15 +10,17 @@ in salidaVS
 //Color difuso del material del modelo que se está dibujando
 uniform vec3 uColorDifuso;
 
-uniform vec3 uKa;   // Color de reflexión ambiente del material (Ka)
-uniform vec3 uIa;   // Color de la luz ambiente (Ia)
+uniform vec3 uKa;   //Color de reflexión ambiente del material (Ka)
+uniform vec3 uIa;   //Color de la luz ambiente (Ia)
 
-uniform vec3 uKs;             // Color de reflexión especular del material (Ks)
-uniform float uNs;            // Exponente especular del material (ns)
-uniform vec3 uId;             // Color de la luz para reflexión difusa (Id)
-uniform vec3 uIs;             // Color de la luz para reflexión especular (Is)
-uniform vec3 uDireccionLuz;   // Dirección d de la luz (de la luz a la escena), en espacio de visión
-uniform vec3 uPosicionLuz;   // Posición p de la luz, en espacio de visión
+uniform vec3 uKs;             //Color de reflexión especular del material (Ks)
+uniform float uNs;            //Exponente especular del material (ns)
+uniform vec3 uId;             //Color de la luz para reflexión difusa (Id)
+uniform vec3 uIs;             //Color de la luz para reflexión especular (Is)
+uniform vec3 uDireccionLuz;   //Dirección d de la luz (de la luz a la escena), en espacio de visión
+uniform vec3 uPosicionLuz;   //Posición p de la luz, en espacio de visión
+uniform float uApertura;        //Ángulo gamma del cono, en grados
+uniform float uExponenteFoco;   //Exponente s para los bordes suaves del cono
 
 vec3 reflexionDifusaEspecular ( vec3 l )
 {
@@ -63,6 +65,25 @@ vec4 luzDireccional ()
 subroutine ( fCalcularColor )
 vec4 luzPuntual ()
 { return vec4 ( reflexionDifusaEspecular ( normalize (uPosicionLuz - entrada.posicionV ) ), 1 ); }
+
+//Foco de luz: como la puntual, pero solo ilumina dentro de un cono
+subroutine ( fCalcularColor )
+vec4 luzFoco ()
+{
+    vec3 l = normalize ( uPosicionLuz - entrada.posicionV );   //del fragmento hacia la luz
+    vec3 d = normalize ( uDireccionLuz );                      //eje del cono: de la luz hacia la escena
+
+    //Coseno del ángulo entre el eje del cono y la dirección luz -> fragmento (que es -l)
+    float cosAng = dot ( -l, d );
+
+    //Dentro del cono: step vale 1 si cosAng >= cos(gamma) y 0 si no (sin 'if')
+    float dentro = step ( cos ( radians ( uApertura ) ), cosAng );
+
+    //Factor de foco: cosAng^s dentro del cono, 0 fuera. El max evita elevar un número negativo
+    float factor = dentro * pow ( max ( cosAng, 0.0 ), uExponenteFoco );
+
+    return vec4 ( reflexionDifusaEspecular ( l ) * factor, 1 );
+}
 
 void main ()
 { colorFragmento = uMetodoColorElegido (); }

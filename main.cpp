@@ -229,9 +229,13 @@ int main() {
     //El shader program lo carga el usuario desde la ventana "Shader Program"
     PAG::Renderer::getInstancia().creaModelo();
 
-    // TEMPORAL: una luz puntual delante del modelo, arriba a la izquierda
-    PAG::Luz luzPrueba(PAG::TipoLuz::Puntual);
+    // TEMPORAL: un foco arriba a la izquierda que apunta hacia el modelo (el origen).
+    // La dirección va DESDE la luz HACIA la escena: origen menos posición
+    PAG::Luz luzPrueba(PAG::TipoLuz::Foco);
     luzPrueba.setPosicion(glm::vec3(-1.0f, 1.0f, 1.5f));
+    luzPrueba.setDireccion(glm::vec3(1.0f, -1.0f, -1.5f));
+    luzPrueba.setApertura(30.0f);    // cono estrecho, para que se vea bien
+    luzPrueba.setExponente(40.0f);    // bordes suaves
     PAG::Renderer::getInstancia().anadirLuz(luzPrueba);
 
     //Ciclo de eventos de la aplicación. La condición de parada es que la

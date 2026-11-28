@@ -260,6 +260,25 @@ namespace PAG {
                 break;
             }
 
+            case TipoLuz::Foco: {
+                _shaderProgram.seleccionarSubrutina("luzFoco");
+
+                glm::mat4 vision = _camera.matrizVision();
+
+                //La posición es un punto: matriz de visión completa, con w = 1
+                glm::vec3 posicionV = glm::vec3(vision * glm::vec4(luz.getPosicion(), 1.0f));
+                //La dirección es un vector: solo la parte 3x3 (rotación)
+                glm::vec3 direccionV = glm::mat3(vision) * luz.getDireccion();
+
+                _shaderProgram.setUniform("uPosicionLuz", posicionV);
+                _shaderProgram.setUniform("uDireccionLuz", direccionV);
+                _shaderProgram.setUniform("uId", luz.getColorDifuso());
+                _shaderProgram.setUniform("uIs", luz.getColorEspecular());
+                _shaderProgram.setUniform("uApertura", luz.getApertura());
+                _shaderProgram.setUniform("uExponenteFoco", luz.getExponente());
+                break;
+            }
+
             default:
                 _shaderProgram.seleccionarSubrutina("colorSolido");
                 break;
