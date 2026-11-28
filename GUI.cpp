@@ -403,7 +403,63 @@ if (ImGui::Begin("Lights", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
                 cambiado = true;
             }
 
-            //(aquí irán los parámetros en el siguiente commit)
+            //--- Ambiente: solo usa su color ambiente ---
+            if (luz.getTipo() == TipoLuz::Ambiente) {
+                glm::vec3 ia = luz.getColorAmbiente();
+                if (ImGui::ColorEdit3("Ambient color", &ia[0])) {
+                    luz.setColorAmbiente(ia);
+                    cambiado = true;
+                }
+            } else {
+                //--- El resto de tipos usan color difuso y especular ---
+                glm::vec3 id = luz.getColorDifuso();
+                if (ImGui::ColorEdit3("Diffuse", &id[0])) {
+                    luz.setColorDifuso(id);
+                    cambiado = true;
+                }
+
+                glm::vec3 is = luz.getColorEspecular();
+                if (ImGui::ColorEdit3("Specular", &is[0])) {
+                    luz.setColorEspecular(is);
+                    cambiado = true;
+                }
+            }
+
+            //--- Posición: solo puntual y foco ---
+            if (luz.getTipo() == TipoLuz::Puntual || luz.getTipo() == TipoLuz::Foco) {
+                glm::vec3 p = luz.getPosicion();
+                if (ImGui::DragFloat3("Position", &p[0], 0.05f)) {
+                    luz.setPosicion(p);
+                    cambiado = true;
+                }
+            }
+
+            //--- Dirección (desde la luz hacia la escena): solo direccional y foco ---
+            if (luz.getTipo() == TipoLuz::Direccional || luz.getTipo() == TipoLuz::Foco) {
+                glm::vec3 d = luz.getDireccion();
+                if (ImGui::DragFloat3("Direction", &d[0], 0.05f)) {
+                    //Un vector nulo no se puede normalizar en el shader, así que lo evitamos
+                    if (glm::length(d) > 0.0001f) {
+                        luz.setDireccion(d);
+                        cambiado = true;
+                    }
+                }
+            }
+
+            //--- Cono: solo foco ---
+            if (luz.getTipo() == TipoLuz::Foco) {
+                float apertura = luz.getApertura();
+                if (ImGui::SliderFloat("Aperture", &apertura, 1.0f, 90.0f)) {
+                    luz.setApertura(apertura);
+                    cambiado = true;
+                }
+
+                float exponente = luz.getExponente();
+                if (ImGui::SliderFloat("Exponent", &exponente, 0.0f, 128.0f)) {
+                    luz.setExponente(exponente);
+                    cambiado = true;
+                }
+            }
 
             //Solo avisamos al Renderer si el usuario ha tocado algo
             if (cambiado) {
