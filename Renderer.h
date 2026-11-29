@@ -9,6 +9,7 @@
 #include "MovimientoCamara.h"
 #include "Modelo.h"
 #include "ModoVisualizacion.h"
+#include "Luz.h"
 
 namespace PAG {
     class Renderer {
@@ -23,6 +24,10 @@ namespace PAG {
         PAG::ShaderProgram _shaderProgram;
         Camera _camera;
         MovimientoCamara _movimiento = MovimientoCamara::Orbit;
+
+        std::vector<Luz> _luces;
+        void aplicarLuz(const Luz& luz) const;
+        void dibujarModelos() const;
 
         Renderer();
 
@@ -54,6 +59,11 @@ namespace PAG {
         MovimientoCamara getMovimiento() const { return _movimiento; }
         float getFovCamara() const { return _camera.getFovX(); }
         void setFovCamara(float grados) { _camera.setFovX(grados); }
+        void anadirLuz(const Luz& luz) { _luces.push_back(luz); }
+        std::size_t numLuces() const { return _luces.size(); }
+        Luz getLuz(std::size_t indice) const;
+        void setLuz(std::size_t indice, const Luz& luz);
+        void eliminarLuz(std::size_t indice);
     };
 } // PAG
 

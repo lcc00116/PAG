@@ -303,3 +303,88 @@ En esta práctica, cada modelo tiene un meterial y la aplicación tiene dos modo
    también cambia el color de fondo.
 7. **Mensajes:** la ventana "Mensajes" muestra los eventos y los errores. La tecla
    Esc cierra la aplicación.
+
+
+# Práctica 8: Lucía Cano Cubillo
+
+En esta práctica se han añadido luces a la escena: ambiente, puntual, direccional y foco. Cada una se calcula en el fragment shader con una subrutina y, como puede haber varias luces a la vez, la imagen se dibuja en varias pasadas (una por luz) que se suman con *blending*. Además, la ventana "Lights" permite crear y editar las luces desde la interfaz.
+
+![Diagrama UML](img/pag08.svg)
+
+## Cambios realizados
+
+- **Nueva clase `PAG::Luz`:** representa una luz de cualquier tipo. Guarda el tipo, los colores (ambiente, difuso y especular), la posición, dirección, apertura del cono y exponente en los bordes suaves. Cada tipo de luz usa solo los atributos necesarios.
+- **Nuevo enum `TipoLuz`:** `Ambiente`, `Puntual`, `Direccional` y `Foco`.
+- **`PAG::Modelo`:** ahora guarda las **normales** de cada vértice en un VBO de normales en lugar de los colores por vértice, porque la iluminación necesita saber hacia dónde mira cada superficie.
+- **`PAG::ShaderProgram`:** nuevas versiones de `setUniform` para `mat3` (matriz de normales) y `float` (apertura, exponentes).
+- **`PAG::Renderer`:**
+    - Guarda un `std::vector<Luz>` con las luces de la escena y métodos para añadir, consultar, modificar y eliminar luces (`anadirLuz`, `getLuz`, `setLuz`, `eliminarLuz`).
+    - `aplicarLuz` elige la subrutina del shader según el tipo de luz y le envía sus datos.
+    - `dibujarModelos` contiene el bucle que dibuja todos los modelos. Se separó de `refrescar` para poder repetirlo en cada pasada.
+    - `refrescar` hace el renderizado multipasada: una pasada por luz.
+    - Ahora se envían al shader todas las propiedades del material (ambiente, difuso, especular y exponente), la matriz de modelado y visión y la matriz de normales.
+- **`PAG::GUI`:** nueva ventana "Lights" para añadir, seleccionar, borrar y editar luces.
+- **Fragment shader:** nuevas implementaciones de la subrutina `fCalcularColor`: `luzAmbiente`, `luzPuntual`, `luzDireccional` y `luzFoco`.
+- **`main.cpp`:** la aplicación arranca sin luces.
+
+
+Un material refleja la luz de dos formas distintas, y cada luz tiene un color para cada una:
+
+- **Reflexión difusa:** es el color "de base" de la superficie, el aspecto mate. Depende de la **normal** y de la **dirección de la luz**: las zonas que miran hacia la luz se ven más claras y las que miran hacia otro lado, más oscuras. No depende de dónde esté la cámara. Se calcula con el color difuso de la luz (`Id`) y el del material (`Kd`).
+- **Reflexión especular:** es el brillo, el reflejo de la luz. Depende de la normal, de la luz **y de la posición de la cámara**: el brillo se desplaza al mover la cámara. El exponente del material (*Shininess*) controla lo concentrado que es. Se calcula con el color especular de la luz (`Is`) y el del material (`Ks`).
+  Qué usa cada tipo de luz:
+
+| Tipo | Qué es (ejemplo real) | Parámetros que usa |
+|------|-----------------------|--------------------|
+| Ambiente | Luz que rebota por todas partes y llega a todo por igual | Color ambiente (`Ia`) |
+| Puntual | Una bombilla: sale de un punto en todas direcciones | Posición, `Id`, `Is` |
+| Direccional | El sol: está tan lejos que sus rayos son paralelos | Dirección, `Id`, `Is` |
+| Foco | Un foco de escenario: una puntual limitada a un cono | Posición, dirección, `Id`, `Is`, apertura y exponente |
+
+- **Luz ambiente:** el color es `Ia × Ka` (color ambiente de la luz por el del material). No depende de la normal ni de la dirección, así que se ve igual en todo el modelo.
+- **Luz puntual:** el vector hacia la luz se calcula en cada fragmento, restando su posición a la de la luz. Por eso el brillo cambia por la superficie y sigue a la luz.
+- **Luz direccional:** el vector hacia la luz es el mismo en todos los puntos (la dirección, invertida). Se define **desde la luz hacia la escena**.
+- **Foco:** se calcula como la puntual y el resultado se multiplica por un factor entre 0 y 1. Se mira el ángulo entre el eje del cono y el vector de la luz al fragmento. Fuera del cono el factor es 0. Dentro, vale `cos(ángulo)^s`, que es 1 en el eje y baja hacia los bordes, más rápido cuanto mayor sea el exponente `s` (bordes más suaves). La apertura es el ángulo entre el eje del cono y su borde.
+
+## Renderizado multipasada
+
+El color final de un píxel es la **suma** de lo que aporta cada luz. Para ello, en lugar de calcular todas las luces a la vez, se dibuja la escena una vez por luz y se acumulan los resultados:
+
+1. Al arrancar se activa el *blending* (`GL_BLEND`) y se cambia la comparación del Z-buffer a "menor o igual" (`GL_LEQUAL`).
+2. En cada refresco, la **primera luz** se dibuja con `glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)`. El resultado sustituye a lo que había en pantalla.
+3. Las **demás luces** se dibujan con `glBlendFunc(GL_SRC_ALPHA, GL_ONE)`. Así el color nuevo se **suma** al que ya estaba.
+   Se necesita `GL_LEQUAL` porque cada pasada dibuja los modelos exactamente a la misma profundidad que la anterior. Con la comparación por defecto (`GL_LESS`) esos fragmentos se descartarían y solo se vería la primera luz.
+
+## Decisiones de diseño
+
+- **Una única clase `Luz`, con un enum `TipoLuz` (`Ambiente`, `Puntual`, `Direccional`, `Foco`) que indica de qué tipo es. La clase guarda a la vez todos los atributos posibles (colores, posición, dirección, apertura y exponente), y cada tipo usa solo los que necesita. Así, al cambiar el tipo de una luz no se pierde ningún dato.
+- **Subrutinas en lugar de condicionales:** el `Renderer` elige la subrutina según el tipo de luz y el shader no decide nada. El cono del foco se calcula con `step` y `max`, sin `if`.
+- **Cálculos en el espacio de visión:** las luces se guardan en coordenadas del mundo y `aplicarLuz` las pasa al espacio de visión en cada pasada, para que sigan en su sitio al mover la cámara. La posición es un punto (matriz completa) y la dirección un vector (solo la parte 3x3). Las normales se transforman con la inversa de la traspuesta (`mNormal`), para que sigan siendo perpendiculares al escalar el modelo.
+- **El `Renderer` coordina todo:** la GUI pide una copia de la luz con `getLuz`, la edita y la devuelve con `setLuz`, igual que con el material. Si el índice no existe, se lanza `std::out_of_range`.
+- **`switch` sin `default` en `aplicarLuz`,** para que el compilador avise si se añade un tipo y no se trata.
+- **Arranque sin luces,** como en la demo de clase: sin luces no hay pasadas y el modelo sólido no se dibuja. El modo alambre no depende de las luces.
+- **La luz ambiente es una luz más:** se suma como las demás. Sin ella, las zonas sin luz directa quedan negras. Si la suma supera 1 en un canal, el color se satura a blanco.
+- **Coste:** se dibuja la escena una vez por luz, por lo que el trabajo crece con el número de luces.
+
+## Instrucciones de uso
+
+1. Pulsa "Load" en la ventana "Shader Program" para cargar los shaders. El shader program `pag03` cargará un triángulo, pero no se verá por falta de luces.
+2. En la ventana **"Lights"**:
+    - **Add:** los botones `Ambient`, `Point`, `Directional` y `Spot` crean una luz de ese tipo con valores por defecto. La nueva luz queda seleccionada.
+    - **Lista:** haz clic en una luz para seleccionarla ("Light 1 (Point)", etc.).
+    - **Delete selected light:** elimina la luz seleccionada.
+    - **Type:** cambia el tipo de la luz seleccionada sin perder sus datos.
+    - **Parámetros:** solo aparecen los que usa el tipo elegido.
+      | Control | Qué hace | Se usa en |
+      |---------|----------|-----------|
+      | Ambient color | Color de la luz ambiente | Ambiente |
+      | Diffuse | Color para la reflexión difusa | Puntual, direccional y foco |
+      | Specular | Color para la reflexión especular (brillos) | Puntual, direccional y foco |
+      | Position | Posición de la luz en la escena (arrastra para cambiarla) | Puntual y foco |
+      | Direction | Hacia dónde apunta la luz, desde la luz hacia la escena | Direccional y foco |
+      | Aperture | Ángulo del cono, entre 1 y 90 grados | Foco |
+      | Exponent | Suavidad de los bordes del cono, entre 0 y 128 | Foco |
+3. Añade un modelo desde la ventana "Models" ("Add triangle" o "Load OBJ...").
+4. Puedes añadir varias luces a la vez: sus efectos se suman. Con una luz ambiente y otra de otro tipo, las zonas sin luz directa dejan de verse negras.
+5. **Para probar el foco:** colócalo con "Position" y apúntalo con "Direction" hacia el modelo, que está en el origen. 
+6. El resto de ventanas (material, transformaciones, cámara, fondo y mensajes) funcionan como en las prácticas anteriores. El color difuso, ambiente y especular del material y su *Shininess* ya se ven reflejados al usar luces.

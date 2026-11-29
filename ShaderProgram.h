@@ -32,6 +32,8 @@ namespace PAG {
         void usar() const;
         void setUniform(const std::string& nombre, const glm::mat4& m) const;
         void setUniform(const std::string& nombre, const glm::vec3& v) const;
+        void setUniform(const std::string& nombre, const glm::mat3& m) const;
+        void setUniform(const std::string& nombre, float valor) const;
         void seleccionarSubrutina(const std::string& nombre) const;
     };
 

@@ -11,6 +11,7 @@
 
 #include "GUI.h"
 #include "Renderer.h"
+#include "Luz.h"
 
 static bool arrastrando = false;      //Está pulsado el botón izquierdo?
 static double ultimoX = 0.0, ultimoY = 0.0;   //Posición del ratón en el evento anterior

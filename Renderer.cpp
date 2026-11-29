@@ -49,19 +49,52 @@ namespace PAG {
         glPolygonMode(GL_FRONT_AND_BACK, _modo == ModoVisualizacion::Alambre ? GL_LINE : GL_FILL);
 
         _shaderProgram.usar();
-        _shaderProgram.seleccionarSubrutina(
-            _modo == ModoVisualizacion::Alambre ? "colorAlambre" : "colorSolido");
 
+        //Primera pasada (o única): el resultado sustituye a lo que había en el buffer
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        if (_modo == ModoVisualizacion::Alambre) {
+            _shaderProgram.seleccionarSubrutina("colorAlambre");
+            dibujarModelos();
+        } else {
+            //Una pasada de rendering por cada luz. Sin luces no hay pasadas: solo se ve el fondo
+            for (std::size_t i = 0; i < _luces.size(); ++i) {
+                if (i == 1) {
+                    //A partir de la segunda luz, el resultado se SUMA al anterior
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                }
+                aplicarLuz(_luces[i]);
+                dibujarModelos();
+            }
+        }
+    }
+
+    //Lo común a cada pasada: recorre los modelos y envía sus matrices y su material
+    void Renderer::dibujarModelos() const {
         //Lo común a todos los modelos: proyección y visión de la cámara
-        glm::mat4 proyeccionVision = _camera.matrizProyeccion() * _camera.matrizVision();
+        glm::mat4 vision = _camera.matrizVision();
+        glm::mat4 proyeccionVision = _camera.matrizProyeccion() * vision;
 
         for (const Modelo& modelo : _modelos) {
             //Cada modelo tiene su propia transformación de modelado
             _shaderProgram.setUniform("mModelViewProj",
-                                      proyeccionVision * modelo.getMatrizModelado());
+                                  proyeccionVision * modelo.getMatrizModelado());
 
-            //Y su propio material: envíamos su color difuso para el modo sólido
+            //Modelado y visión (sin proyección): para pasar la posición al espacio de visión
+            glm::mat4 modeladoVision = vision * modelo.getMatrizModelado();
+            _shaderProgram.setUniform("mModelView", modeladoVision);
+
+            //Matriz de normales: inversa de la traspuesta de la parte 3x3 de modeladoVision
+            _shaderProgram.setUniform("mNormal",
+                                      glm::transpose(glm::inverse(glm::mat3(modeladoVision))));
+
+            //Y su propio material: enviamos sus colores y el exponente especular
             _shaderProgram.setUniform("uColorDifuso", modelo.getMaterial().getDifuso());
+            _shaderProgram.setUniform("uKa", modelo.getMaterial().getAmbiente());
+            _shaderProgram.setUniform("uKs", modelo.getMaterial().getEspecular());
+            _shaderProgram.setUniform("uNs", modelo.getMaterial().getExponente());
+
+            //Dibuja el modelo con todo lo que se ha configurado en el shader
             modelo.dibujar();
         }
     }
@@ -82,6 +115,8 @@ namespace PAG {
 
     void Renderer::inicializarOpenGL() {
         glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);   //Las pasadas siguientes dibujan a la misma profundidad que la primera, así que deben pasar con "menor o igual"
+        glEnable(GL_BLEND);       //Necesario para sumar el resultado de cada luz
         glEnable(GL_MULTISAMPLE);
     }
 
@@ -208,5 +243,77 @@ namespace PAG {
     //Sustituye el material del modelo 'indice' por el que recibe
     void Renderer::setMaterialModelo(std::size_t indice, Material& material) {
         _modelos.at(indice).setMaterial(material);
+    }
+
+    //Prepara el shader para dibujar con la luz seleccionada
+    void Renderer::aplicarLuz(const Luz &luz) const {
+        switch (luz.getTipo()) {
+            case TipoLuz::Ambiente:
+                _shaderProgram.seleccionarSubrutina("luzAmbiente");
+                _shaderProgram.setUniform("uIa", luz.getColorAmbiente());
+                break;
+
+            case TipoLuz::Direccional: {
+                _shaderProgram.seleccionarSubrutina("luzDireccional");
+
+                //La dirección de la luz está en coordenadas, los cálculos se hacen en espacio de visión
+                //Sólo le afecta la parte 3x3 de la matriz de visión (la rotación)
+                glm::vec3 direccionV = glm::mat3(_camera.matrizVision()) * luz.getDireccion();
+
+                _shaderProgram.setUniform("uDireccionLuz", direccionV);
+                _shaderProgram.setUniform("uId", luz.getColorDifuso());
+                _shaderProgram.setUniform("uIs", luz.getColorEspecular());
+                break;
+            }
+
+            case TipoLuz::Puntual: {
+                _shaderProgram.seleccionarSubrutina("luzPuntual");
+
+                glm::vec3 posicionV = glm::vec3(_camera.matrizVision() * glm::vec4(luz.getPosicion(), 1.0f));
+
+                _shaderProgram.setUniform("uPosicionLuz", posicionV);
+                _shaderProgram.setUniform("uId", luz.getColorDifuso());
+                _shaderProgram.setUniform("uIs", luz.getColorEspecular());
+                break;
+            }
+
+            case TipoLuz::Foco: {
+                _shaderProgram.seleccionarSubrutina("luzFoco");
+
+                glm::mat4 vision = _camera.matrizVision();
+
+                //La posición es un punto: matriz de visión completa, con w = 1
+                glm::vec3 posicionV = glm::vec3(vision * glm::vec4(luz.getPosicion(), 1.0f));
+                //La dirección es un vector: solo la parte 3x3 (rotación)
+                glm::vec3 direccionV = glm::mat3(vision) * luz.getDireccion();
+
+                _shaderProgram.setUniform("uPosicionLuz", posicionV);
+                _shaderProgram.setUniform("uDireccionLuz", direccionV);
+                _shaderProgram.setUniform("uId", luz.getColorDifuso());
+                _shaderProgram.setUniform("uIs", luz.getColorEspecular());
+                _shaderProgram.setUniform("uApertura", luz.getApertura());
+                _shaderProgram.setUniform("uExponenteFoco", luz.getExponente());
+                break;
+            }
+        }
+    }
+
+    //Devuelve una copia de la luz 'indice'
+    Luz Renderer::getLuz(std::size_t indice) const {
+        //'at' lanza out_of_range si la luz no existe
+        return _luces.at(indice);
+    }
+
+    //Sustituye la luz 'indice' por la que recibe
+    void Renderer::setLuz(std::size_t indice, const Luz& luz) {
+        _luces.at(indice) = luz;
+    }
+
+    //Elimina la luz 'indice'
+    void Renderer::eliminarLuz(std::size_t indice) {
+        if (indice >= _luces.size()) {
+            throw std::out_of_range("No existe esa luz");
+        }
+        _luces.erase(_luces.begin() + indice);
     }
 } // PAG
