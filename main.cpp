@@ -12,6 +12,7 @@
 #include "GUI.h"
 #include "Renderer.h"
 #include "Luz.h"
+#include "Textura.h"
 
 static bool arrastrando = false;      //Está pulsado el botón izquierdo?
 static double ultimoX = 0.0, ultimoY = 0.0;   //Posición del ratón en el evento anterior
@@ -219,6 +220,15 @@ int main() {
     //Le decimos a OpenGL que tenga en cuenta la profundidad a la hora de dibujar
     //No tiene por qué ejecutarse en cada paso por el ciclo de eventos
     PAG::Renderer::getInstancia().inicializarOpenGL();
+
+    //TEMPORAL: comprobar que se carga la textura
+    try {
+        PAG::Textura prueba("texturas/spot_texture.png");
+        PAG::GUI::getInstancia().agregarMensaje("Textura cargada: " + std::to_string(prueba.getAncho())
+                                                + "x" + std::to_string(prueba.getAlto()));
+    } catch (const std::exception& e) {
+        PAG::GUI::getInstancia().agregarMensaje(e.what());
+    }
 
     //Sincronizamos viewport y cámara con el tamaño real del framebuffer desde el principio
     int anchoFB, altoFB;
