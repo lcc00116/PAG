@@ -231,7 +231,7 @@ namespace PAG {
                 p = (p - centro) / mayor;
             }
         }
-        
+
         return Modelo(posiciones, normales, coordTextura, indices);
     }
 } // PAG

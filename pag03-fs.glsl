@@ -5,6 +5,7 @@ in salidaVS
 {
     vec3 posicionV;
     vec3 normalV;
+    vec2 coordTextura;
 } entrada;
 
 //Color difuso del material del modelo que se está dibujando
