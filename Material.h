@@ -14,6 +14,7 @@ namespace PAG {
         glm::vec3 _difuso{0.2f, 0.5f, 0.9f}; //azul (el color "de verdad")
         glm::vec3 _especular{1.0f, 1.0f, 1.0f}; //blanco (es el brillo)
         float _exponente = 32.0f; //brillo medio
+        int _indiceTextura = -1; //posición de textura en el renderer. -1 = sin textura
 
     public:
         const glm::vec3& getAmbiente() const { return _ambiente; }
@@ -27,6 +28,10 @@ namespace PAG {
 
         float getExponente() const { return _exponente; }
         void setExponente(float e) { _exponente = e; }
+
+        int getIndiceTextura() const { return _indiceTextura; }
+        void setIndiceTextura(int indice) { _indiceTextura = indice; }
+        bool tieneTextura() const { return _indiceTextura >= 0; }
     };
 }
 #endif //PAG_PRAC1_MATERIAL_H

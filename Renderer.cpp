@@ -316,4 +316,29 @@ namespace PAG {
         }
         _luces.erase(_luces.begin() + indice);
     }
+
+    //Carga un png, lo guarda en la biblioteca y devuelve su posición
+    std::size_t Renderer::cargarTextura(const std::string &ruta) {
+        //Si la carga falla, el constructor de Textura lanza una excepción y no se añade nada
+        _texturas.emplace_back(ruta);
+        return _texturas.size() - 1;
+    }
+
+    //Ruta del archivo a la textura 'indice' (para mostrarla en la interfaz)
+    const std::string& Renderer::getRutaTextura(std::size_t indice) const {
+        //'at' lanza out_of_range si la textura no existe
+        return _texturas.at(indice).getRuta();
+    }
+
+    //Asigna al modelo 'indiceModelo' la textura 'indiceTextura' (-1 = ninguna)
+    void Renderer::asignarTexturaModelo(std::size_t indiceModelo, int indiceTextura) {
+        //Comprobamos que la textura existe ANTES de tocar el material
+        if (indiceTextura < -1 || indiceTextura >= static_cast<int>(_texturas.size())) {
+            throw std::out_of_range("No existe esa textura");
+        }
+        //Mismo patrón que en la GUI: copia del material, se modifica y se devuelve
+        Material material = getMaterialModelo(indiceModelo);   //Lanza out_of_range si el modelo no existe
+        material.setIndiceTextura(indiceTextura);
+        setMaterialModelo(indiceModelo, material);
+    }
 } // PAG
