@@ -54,7 +54,7 @@ namespace PAG {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         if (_modo == ModoVisualizacion::Alambre) {
-            _shaderProgram.seleccionarSubrutina("colorAlambre");
+            _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "colorAlambre");
             dibujarModelos();
         } else {
             //Una pasada de rendering por cada luz. Sin luces no hay pasadas: solo se ve el fondo
@@ -137,8 +137,7 @@ namespace PAG {
         ShaderProgram nuevo;
         nuevo.crear(nombreBase);            // si falla, lanza excepción y _shaderProgram no se toca
         nuevo.usar();
-        nuevo.seleccionarSubrutina("colorAlambre");
-        nuevo.seleccionarSubrutina("colorSolido");
+        nuevo.seleccionarSubrutina("uMetodoColorElegido", "colorSolido");
         _shaderProgram = std::move(nuevo);  // solo llega aquí si todo ha ido bien
     }
 
@@ -249,12 +248,12 @@ namespace PAG {
     void Renderer::aplicarLuz(const Luz &luz) const {
         switch (luz.getTipo()) {
             case TipoLuz::Ambiente:
-                _shaderProgram.seleccionarSubrutina("luzAmbiente");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzAmbiente");
                 _shaderProgram.setUniform("uIa", luz.getColorAmbiente());
                 break;
 
             case TipoLuz::Direccional: {
-                _shaderProgram.seleccionarSubrutina("luzDireccional");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzDireccional");
 
                 //La dirección de la luz está en coordenadas, los cálculos se hacen en espacio de visión
                 //Sólo le afecta la parte 3x3 de la matriz de visión (la rotación)
@@ -267,7 +266,7 @@ namespace PAG {
             }
 
             case TipoLuz::Puntual: {
-                _shaderProgram.seleccionarSubrutina("luzPuntual");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzPuntual");
 
                 glm::vec3 posicionV = glm::vec3(_camera.matrizVision() * glm::vec4(luz.getPosicion(), 1.0f));
 
@@ -278,7 +277,7 @@ namespace PAG {
             }
 
             case TipoLuz::Foco: {
-                _shaderProgram.seleccionarSubrutina("luzFoco");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzFoco");
 
                 glm::mat4 vision = _camera.matrizVision();
 

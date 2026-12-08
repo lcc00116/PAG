@@ -14,6 +14,10 @@ namespace PAG {
         GLuint idFS = 0;
         GLuint idSP = 0;
 
+        //Implementación elegida para cada subrutina
+        //mutable porque los métodos son const, pero deben recordar la elección
+        mutable std::vector<GLuint> _implementaciones;
+
         static void compilarShader(GLuint id, const std::string& etapa);
         static void enlazarPrograma(GLuint id);
         static std::string leeArchivo(const std::string& ruta);
@@ -35,6 +39,8 @@ namespace PAG {
         void setUniform(const std::string& nombre, const glm::mat3& m) const;
         void setUniform(const std::string& nombre, float valor) const;
         void seleccionarSubrutina(const std::string& nombre) const;
+        void seleccionarSubrutina(const std::string& nombreUniform,
+                                  const std::string& nombreImplementacion) const;
     };
 
 }

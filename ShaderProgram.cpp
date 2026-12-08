@@ -21,16 +21,17 @@ namespace PAG {
     }
 
     ShaderProgram::ShaderProgram(ShaderProgram&& otro) noexcept
-        : idVS(std::exchange(otro.idVS, 0)),
-          idFS(std::exchange(otro.idFS, 0)),
-          idSP(std::exchange(otro.idSP, 0)) {}
-
+    : idVS(std::exchange(otro.idVS, 0)),
+      idFS(std::exchange(otro.idFS, 0)),
+      idSP(std::exchange(otro.idSP, 0)),
+      _implementaciones(std::move(otro._implementaciones)) {}
 
     ShaderProgram& ShaderProgram::operator=(ShaderProgram&& otro) noexcept {
         if (this != &otro) {
             std::swap(idVS, otro.idVS);
             std::swap(idFS, otro.idFS);
             std::swap(idSP, otro.idSP);
+            std::swap(_implementaciones, otro._implementaciones);
         }
         return *this;
     }
@@ -99,6 +100,12 @@ namespace PAG {
         glAttachShader(idSP, idVS);
         glAttachShader(idSP, idFS);
         enlazarPrograma(idSP);
+
+        //Cuántas subrutias tiene el fs
+        GLint numSubrutinas = 0;
+        glGetProgramStageiv(idSP, GL_FRAGMENT_SHADER,
+                            GL_ACTIVE_SUBROUTINE_UNIFORMS, &numSubrutinas);
+        _implementaciones.assign(static_cast<std::size_t>(numSubrutinas), 0);
     }
 
     void ShaderProgram::usar() const {
@@ -148,4 +155,29 @@ namespace PAG {
         //Activamos la subrutina (vemos que existe, así que todo bien)
         glUniformSubroutinesuiv(GL_FRAGMENT_SHADER, 1, &indice);
     }
+
+    void ShaderProgram::seleccionarSubrutina(const std::string& nombreUniform,
+                                         const std::string& nombreImplementacion) const {
+        //Posición de la subrutina uniform dentro del vector
+        GLint posUniform = glGetSubroutineUniformLocation(idSP, GL_FRAGMENT_SHADER,
+                                                          nombreUniform.c_str());
+        if (posUniform == -1) {
+            throw std::runtime_error("No existe el uniform de subrutina: " + nombreUniform);
+        }
+
+        //Identificador de la implementación que queremos activar
+        GLuint indice = glGetSubroutineIndex(idSP, GL_FRAGMENT_SHADER,
+                                             nombreImplementacion.c_str());
+        if (indice == GL_INVALID_INDEX) {
+            throw std::runtime_error("No existe la subrutina: " + nombreImplementacion);
+        }
+
+        //Actualizamos solo su posición y enviamos TODAS las elecciones juntas
+        _implementaciones.at(static_cast<std::size_t>(posUniform)) = indice;
+        glUniformSubroutinesuiv(GL_FRAGMENT_SHADER,
+                                static_cast<GLsizei>(_implementaciones.size()),
+                                _implementaciones.data());
+    }
+
+
 }

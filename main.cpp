@@ -239,17 +239,6 @@ int main() {
     //El shader program lo carga el usuario desde la ventana "Shader Program"
     PAG::Renderer::getInstancia().creaModelo();
 
-    //TEMPORAL: comprobar la biblioteca de texturas
-    try {
-        std::size_t t = PAG::Renderer::getInstancia().cargarTextura("texturas/spot_texture.png");
-        PAG::Renderer::getInstancia().asignarTexturaModelo(0, static_cast<int>(t));
-        PAG::GUI::getInstancia().agregarMensaje("Textura " + std::to_string(t)
-            + " asignada al modelo 1; el material guarda el índice "
-            + std::to_string(PAG::Renderer::getInstancia().getMaterialModelo(0).getIndiceTextura()));
-    } catch (const std::exception& e) {
-        PAG::GUI::getInstancia().agregarMensaje(e.what());
-    }
-
     //Ciclo de eventos de la aplicación. La condición de parada es que la
     //ventana principal deba cerrarse. Por ejemplo, si el usuario pulsa el
     //botón de cerrar la ventana
