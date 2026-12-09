@@ -106,6 +106,17 @@ namespace PAG {
         glGetProgramStageiv(idSP, GL_FRAGMENT_SHADER,
                             GL_ACTIVE_SUBROUTINE_UNIFORMS, &numSubrutinas);
         _implementaciones.assign(static_cast<std::size_t>(numSubrutinas), 0);
+
+        for (GLint i = 0; i < numSubrutinas; ++i) {
+            GLint numCompatibles = 0;
+            glGetActiveSubroutineUniformiv(idSP, GL_FRAGMENT_SHADER, i,
+                                            GL_NUM_COMPATIBLE_SUBROUTINES, &numCompatibles);
+            if (numCompatibles > 0) {
+                std::vector<GLint> compatibles(static_cast<std::size_t>(numCompatibles));
+                glGetActiveSubroutineUniformiv(idSP, GL_FRAGMENT_SHADER, i,GL_COMPATIBLE_SUBROUTINES, compatibles.data());
+                _implementaciones[static_cast<std::size_t>(i)] = static_cast<GLuint>(compatibles[0]);
+            }
+        }
     }
 
     void ShaderProgram::usar() const {
@@ -142,6 +153,13 @@ namespace PAG {
         GLint loc = glGetUniformLocation(idSP, nombre.c_str());
         if (loc != -1) {
             glUniform1f(loc, valor);
+        }
+    }
+
+    void ShaderProgram::setUniform(const std::string &nombre, int valor) const {
+        GLint loc = glGetUniformLocation(idSP, nombre.c_str());
+        if (loc != -1) {
+            glUniform1i(loc, valor);
         }
     }
 

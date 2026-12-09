@@ -94,6 +94,16 @@ namespace PAG {
             _shaderProgram.setUniform("uKs", modelo.getMaterial().getEspecular());
             _shaderProgram.setUniform("uNs", modelo.getMaterial().getExponente());
 
+            //Textura: solo si el modelo tiene una y no estamos en alambre
+            const Material& material = modelo.getMaterial();
+            bool conTextura = _modo != ModoVisualizacion::Alambre && material.tieneTextura();
+            if (conTextura) {
+                _texturas.at(static_cast<std::size_t>(material.getIndiceTextura())).activar(0);
+                _shaderProgram.setUniform("uTextura", 0);
+            }
+            _shaderProgram.seleccionarSubrutina("uColorBase",
+                                                conTextura ? "colorTextura" : "colorMaterial");
+
             //Dibuja el modelo con todo lo que se ha configurado en el shader
             modelo.dibujar();
         }
@@ -138,6 +148,7 @@ namespace PAG {
         nuevo.crear(nombreBase);            // si falla, lanza excepción y _shaderProgram no se toca
         nuevo.usar();
         nuevo.seleccionarSubrutina("uMetodoColorElegido", "colorSolido");
+        nuevo.seleccionarSubrutina("uColorBase", "colorMaterial");
         _shaderProgram = std::move(nuevo);  // solo llega aquí si todo ha ido bien
     }
 

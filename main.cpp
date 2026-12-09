@@ -239,6 +239,15 @@ int main() {
     //El shader program lo carga el usuario desde la ventana "Shader Program"
     PAG::Renderer::getInstancia().creaModelo();
 
+    try {
+        PAG::Renderer& renderer = PAG::Renderer::getInstancia();
+        renderer.creaModelo();                                  // el triángulo (modelo 0)
+        std::size_t t = renderer.cargarTextura("texturas/spot_texture.png");
+        renderer.asignarTexturaModelo(0, static_cast<int>(t));
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << std::endl;
+    }
+
     //Ciclo de eventos de la aplicación. La condición de parada es que la
     //ventana principal deba cerrarse. Por ejemplo, si el usuario pulsa el
     //botón de cerrar la ventana
