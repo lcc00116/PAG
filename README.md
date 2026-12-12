@@ -388,3 +388,47 @@ El color final de un píxel es la **suma** de lo que aporta cada luz. Para ello,
 4. Puedes añadir varias luces a la vez: sus efectos se suman. Con una luz ambiente y otra de otro tipo, las zonas sin luz directa dejan de verse negras.
 5. **Para probar el foco:** colócalo con "Position" y apúntalo con "Direction" hacia el modelo, que está en el origen. 
 6. El resto de ventanas (material, transformaciones, cámara, fondo y mensajes) funcionan como en las prácticas anteriores. El color difuso, ambiente y especular del material y su *Shininess* ya se ven reflejados al usar luces.
+
+
+# Práctica 9 - Lucía Cano Cubillo
+
+En esta práctica se han añadido texturas: la aplicación carga imágenes PNG, las guarda en una biblioteca y las aplica a los modelos en un nuevo modo de visualización ("Textured").
+
+![Diagrama UML](img/pag09.svg)
+
+## Cambios realizados
+
+- **Nueva clase `PAG::Textura`:** carga un PNG con LodePNG, lo voltea, crea la textura OpenGL con sus parámetros y mipmaps, y la libera en el destructor.
+- **`PAG::Material`:** nuevo atributo `_indiceTextura`, la posición de su textura en la biblioteca (-1 = sin textura).
+- **`PAG::Modelo`:** guarda las coordenadas de textura de cada vértice en un VBO propio (atributo 2). Si el OBJ no las trae, se rellenan con (0, 0).
+- **`PAG::ShaderProgram`:** gestiona varias subrutinas a la vez y tiene un `setUniform` para enteros.
+- **`PAG::Renderer`:** guarda la biblioteca de texturas y, al dibujar cada modelo, activa su textura y elige el color base.
+- **`ModoVisualizacion`:** nuevo valor `Textura`.
+- **`PAG::GUI`:** "Display mode" con tres opciones y nueva ventana "Textures".
+- **Shaders:** el vertex shader pasa las coordenadas de textura al fragment shader, que tiene una nueva subrutina `fElegirColor` (`colorMaterial` / `colorTextura`).
+- **`main.cpp`:** la aplicación arranca sin modelos. El triángulo inicial se crea una sola vez, al cargar el primer shader.
+
+## Decisiones de diseño
+
+- **Dos subrutinas en el shader, sin `if`:** `uColorBase` elige el color base (material o textura) y `uMetodoColorElegido` calcula el color final (alambre, sólido o luz) a partir de él.
+- **Varias subrutinas a la vez:** `glUniformSubroutinesuiv` necesita los índices de todas en una sola llamada. `ShaderProgram` guarda un vector con la elección de cada una, actualiza solo su posición y envía el vector completo. Al crear el programa se inicializa con implementaciones compatibles.
+- **El material guarda un índice, no la textura:** varios modelos pueden compartir una textura sin duplicarla en la GPU.
+- **`Textura` no se copia, solo se mueve,** igual que `Modelo`, para no liberarla dos veces. Si el PNG no carga, el constructor lanza una excepción y no se añade nada.
+- **Parámetros de la textura:** `GL_LINEAR` al ampliar, `GL_LINEAR_MIPMAP_LINEAR` al reducir y `GL_CLAMP_TO_EDGE` fuera de [0, 1]. Con `GL_REPEAT`, algunos modelos descargados mostraban la textura repetida.
+- **Solo se usa la textura en modo `Textured`** y si el modelo tiene una asignada. Si no, se ve el color del material.
+- **La luz ambiente no usa la textura** (sigue siendo `Ka × Ia`), para no cambiar el aspecto de los modelos sin textura.
+- **Una textura por modelo:** los modelos con varios materiales solo se ven bien en las partes que usan la textura asignada.
+- **Los errores se muestran solo desde `GUI`,** en la ventana "Mensajes".
+
+## Instrucciones de uso
+
+1. Pulsa "Load" en "Shader Program" (`pag03`) y añade una luz en "Lights". Sin luces no se ve nada.
+2. En "Textures", pulsa "Load PNG..." y elige un `.png`.
+3. Selecciona un modelo en "Models" y elige su textura en el desplegable "Texture" (o "None" para quitarla).
+4. En "Models", cambia "Display mode" a `Textured`.
+
+**Nota:** solo se admiten PNG, y el modelo debe tener coordenadas de textura; si no, se ve de un solo color.
+
+## Nota sobre dependencias
+
+LodePNG (`lodepng.cpp` y `lodepng.h`) se incluye en el repositorio. La carpeta `texturas` se copia al directorio de ejecución, igual que `modelos`.
