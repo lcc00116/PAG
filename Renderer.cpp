@@ -96,7 +96,7 @@ namespace PAG {
 
             //Textura: solo si el modelo tiene una y no estamos en alambre
             const Material& material = modelo.getMaterial();
-            bool conTextura = _modo != ModoVisualizacion::Alambre && material.tieneTextura();
+            bool conTextura = _modo == ModoVisualizacion::Textura && material.tieneTextura();
             if (conTextura) {
                 _texturas.at(static_cast<std::size_t>(material.getIndiceTextura())).activar(0);
                 _shaderProgram.setUniform("uTextura", 0);

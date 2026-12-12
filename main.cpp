@@ -100,11 +100,19 @@ void cursor_position_callback(GLFWwindow* window, double xpos, double ypos) {
 
 //Atiende la petición de carga de shader hecha desde la ventana "Shader Program"
 void procesarCargaShader() {
+    static bool trianguloInicialCreado = false;   //El triángulo inicial solo se crea una vez
+
     std::string nombre;
     if (PAG::GUI::getInstancia().consumirPeticionShader(nombre)) {
         try {
             PAG::Renderer::getInstancia().creaShaderProgram(nombre);
             PAG::GUI::getInstancia().agregarMensaje("Shader program '" + nombre + "' cargado correctamente");
+
+            //Si creaShaderProgram falla, lanza la excepción y no se llega aquí
+            if (!trianguloInicialCreado) {
+                PAG::Renderer::getInstancia().creaModelo();
+                trianguloInicialCreado = true;
+            }
         } catch (const std::exception& e) {
             PAG::GUI::getInstancia().agregarMensaje(e.what());
         }
@@ -221,32 +229,10 @@ int main() {
     //No tiene por qué ejecutarse en cada paso por el ciclo de eventos
     PAG::Renderer::getInstancia().inicializarOpenGL();
 
-    //TEMPORAL: comprobar que se carga la textura
-    try {
-        PAG::Textura prueba("texturas/spot_texture.png");
-        PAG::GUI::getInstancia().agregarMensaje("Textura cargada: " + std::to_string(prueba.getAncho())
-                                                + "x" + std::to_string(prueba.getAlto()));
-    } catch (const std::exception& e) {
-        PAG::GUI::getInstancia().agregarMensaje(e.what());
-    }
-
     //Sincronizamos viewport y cámara con el tamaño real del framebuffer desde el principio
     int anchoFB, altoFB;
     glfwGetFramebufferSize(window, &anchoFB, &altoFB);
     PAG::Renderer::getInstancia().redimensionar(anchoFB, altoFB);
-
-    //Creamos el modelo (una sola vez, antes del ciclo de eventos).
-    //El shader program lo carga el usuario desde la ventana "Shader Program"
-    PAG::Renderer::getInstancia().creaModelo();
-
-    try {
-        PAG::Renderer& renderer = PAG::Renderer::getInstancia();
-        renderer.creaModelo();                                  // el triángulo (modelo 0)
-        std::size_t t = renderer.cargarTextura("texturas/spot_texture.png");
-        renderer.asignarTexturaModelo(0, static_cast<int>(t));
-    } catch (const std::exception& e) {
-        std::cerr << e.what() << std::endl;
-    }
 
     //Ciclo de eventos de la aplicación. La condición de parada es que la
     //ventana principal deba cerrarse. Por ejemplo, si el usuario pulsa el

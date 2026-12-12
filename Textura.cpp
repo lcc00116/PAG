@@ -40,11 +40,13 @@ namespace PAG {
                 GL_RGBA, GL_UNSIGNED_BYTE, imagen.data());
 
         //4. Parámetros de aplicación
-        //QUé hacer con coordenadas fuera de [0, 1]: repetir la textura
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        //Qué hacer con coordenadas fuera de [0, 1]: repetir el píxel del borde (clamp)
+        //Muchos modelos de juegos antiguos tienen coordenadas fuera de rango y esperan este
+        //comportamiento. Con GL_REPEAT la imagen se repetiría por la superficie del modelo
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         //Si la textura se ve más grande que su tamaño real (ampliación): interpolar
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         //Si se ve más pequeña (reducción): interpolar entre mipmaps
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         //Genera las versiones reducidas de la imagen (mipmaps)
