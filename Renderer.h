@@ -10,6 +10,7 @@
 #include "Modelo.h"
 #include "ModoVisualizacion.h"
 #include "Luz.h"
+#include "Textura.h"
 
 namespace PAG {
     class Renderer {
@@ -26,6 +27,9 @@ namespace PAG {
         MovimientoCamara _movimiento = MovimientoCamara::Orbit;
 
         std::vector<Luz> _luces;
+
+        std::vector<Textura> _texturas; //Biblioteca de texturas cargadas
+
         void aplicarLuz(const Luz& luz) const;
         void dibujarModelos() const;
 
@@ -64,6 +68,13 @@ namespace PAG {
         Luz getLuz(std::size_t indice) const;
         void setLuz(std::size_t indice, const Luz& luz);
         void eliminarLuz(std::size_t indice);
+
+        //Biblioteca de texturas
+        std::size_t cargarTextura(const std::string& ruta);   //Devuelve su posición en la biblioteca
+        std::size_t numTexturas() const { return _texturas.size(); }
+        const std::string& getRutaTextura(std::size_t indice) const;
+        //Asigna una textura al modelo (indiceTextura = -1 para quitársela)
+        void asignarTexturaModelo(std::size_t indiceModelo, int indiceTextura);
     };
 } // PAG
 

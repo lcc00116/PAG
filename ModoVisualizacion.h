@@ -6,7 +6,7 @@
 #define PAG_PRAC1_MODOVISUALIZACION_H
 
 namespace PAG {
-    enum class ModoVisualizacion {Alambre, Solido};
+    enum class ModoVisualizacion {Alambre, Solido, Textura};
 }
 
 #endif //PAG_PRAC1_MODOVISUALIZACION_H

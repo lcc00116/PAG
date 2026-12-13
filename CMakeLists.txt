@@ -26,13 +26,23 @@ add_executable( ${PROJECT_NAME} ${MY_FILES}
         Modelo.h
         ModoVisualizacion.h
         Material.h
-        Luz.h)
+        Luz.h
+        lodepng.cpp
+        lodepng.h
+        Textura.cpp
+        Textura.h)
 
 #Copia la carpeta de modelos al directorio de ejecución en cada compilación
 add_custom_target(copiar_modelos ALL
         COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/modelos ${CMAKE_BINARY_DIR}/modelos)
 add_dependencies(${PROJECT_NAME} copiar_modelos)
+
+#Copia la carpeta de texturas al directorio de ejecución en cada compilación
+add_custom_target(copiar_texturas ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/texturas ${CMAKE_BINARY_DIR}/texturas)
+add_dependencies(${PROJECT_NAME} copiar_texturas)
 
 #Copia los shaders al directorio donde se ejecuta el programa
 configure_file(${CMAKE_SOURCE_DIR}/pag03-vs.glsl ${CMAKE_BINARY_DIR}/pag03-vs.glsl COPYONLY)

@@ -12,6 +12,7 @@
 #include "GUI.h"
 #include "Renderer.h"
 #include "Luz.h"
+#include "Textura.h"
 
 static bool arrastrando = false;      //Está pulsado el botón izquierdo?
 static double ultimoX = 0.0, ultimoY = 0.0;   //Posición del ratón en el evento anterior
@@ -99,11 +100,19 @@ void cursor_position_callback(GLFWwindow* window, double xpos, double ypos) {
 
 //Atiende la petición de carga de shader hecha desde la ventana "Shader Program"
 void procesarCargaShader() {
+    static bool trianguloInicialCreado = false;   //El triángulo inicial solo se crea una vez
+
     std::string nombre;
     if (PAG::GUI::getInstancia().consumirPeticionShader(nombre)) {
         try {
             PAG::Renderer::getInstancia().creaShaderProgram(nombre);
             PAG::GUI::getInstancia().agregarMensaje("Shader program '" + nombre + "' cargado correctamente");
+
+            //Si creaShaderProgram falla, lanza la excepción y no se llega aquí
+            if (!trianguloInicialCreado) {
+                PAG::Renderer::getInstancia().creaModelo();
+                trianguloInicialCreado = true;
+            }
         } catch (const std::exception& e) {
             PAG::GUI::getInstancia().agregarMensaje(e.what());
         }
@@ -224,10 +233,6 @@ int main() {
     int anchoFB, altoFB;
     glfwGetFramebufferSize(window, &anchoFB, &altoFB);
     PAG::Renderer::getInstancia().redimensionar(anchoFB, altoFB);
-
-    //Creamos el modelo (una sola vez, antes del ciclo de eventos).
-    //El shader program lo carga el usuario desde la ventana "Shader Program"
-    PAG::Renderer::getInstancia().creaModelo();
 
     //Ciclo de eventos de la aplicación. La condición de parada es que la
     //ventana principal deba cerrarse. Por ejemplo, si el usuario pulsa el

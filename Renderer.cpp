@@ -54,7 +54,7 @@ namespace PAG {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         if (_modo == ModoVisualizacion::Alambre) {
-            _shaderProgram.seleccionarSubrutina("colorAlambre");
+            _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "colorAlambre");
             dibujarModelos();
         } else {
             //Una pasada de rendering por cada luz. Sin luces no hay pasadas: solo se ve el fondo
@@ -93,6 +93,16 @@ namespace PAG {
             _shaderProgram.setUniform("uKa", modelo.getMaterial().getAmbiente());
             _shaderProgram.setUniform("uKs", modelo.getMaterial().getEspecular());
             _shaderProgram.setUniform("uNs", modelo.getMaterial().getExponente());
+
+            //Textura: solo si el modelo tiene una y no estamos en alambre
+            const Material& material = modelo.getMaterial();
+            bool conTextura = _modo == ModoVisualizacion::Textura && material.tieneTextura();
+            if (conTextura) {
+                _texturas.at(static_cast<std::size_t>(material.getIndiceTextura())).activar(0);
+                _shaderProgram.setUniform("uTextura", 0);
+            }
+            _shaderProgram.seleccionarSubrutina("uColorBase",
+                                                conTextura ? "colorTextura" : "colorMaterial");
 
             //Dibuja el modelo con todo lo que se ha configurado en el shader
             modelo.dibujar();
@@ -137,8 +147,8 @@ namespace PAG {
         ShaderProgram nuevo;
         nuevo.crear(nombreBase);            // si falla, lanza excepción y _shaderProgram no se toca
         nuevo.usar();
-        nuevo.seleccionarSubrutina("colorAlambre");
-        nuevo.seleccionarSubrutina("colorSolido");
+        nuevo.seleccionarSubrutina("uMetodoColorElegido", "colorSolido");
+        nuevo.seleccionarSubrutina("uColorBase", "colorMaterial");
         _shaderProgram = std::move(nuevo);  // solo llega aquí si todo ha ido bien
     }
 
@@ -249,12 +259,12 @@ namespace PAG {
     void Renderer::aplicarLuz(const Luz &luz) const {
         switch (luz.getTipo()) {
             case TipoLuz::Ambiente:
-                _shaderProgram.seleccionarSubrutina("luzAmbiente");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzAmbiente");
                 _shaderProgram.setUniform("uIa", luz.getColorAmbiente());
                 break;
 
             case TipoLuz::Direccional: {
-                _shaderProgram.seleccionarSubrutina("luzDireccional");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzDireccional");
 
                 //La dirección de la luz está en coordenadas, los cálculos se hacen en espacio de visión
                 //Sólo le afecta la parte 3x3 de la matriz de visión (la rotación)
@@ -267,7 +277,7 @@ namespace PAG {
             }
 
             case TipoLuz::Puntual: {
-                _shaderProgram.seleccionarSubrutina("luzPuntual");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzPuntual");
 
                 glm::vec3 posicionV = glm::vec3(_camera.matrizVision() * glm::vec4(luz.getPosicion(), 1.0f));
 
@@ -278,7 +288,7 @@ namespace PAG {
             }
 
             case TipoLuz::Foco: {
-                _shaderProgram.seleccionarSubrutina("luzFoco");
+                _shaderProgram.seleccionarSubrutina("uMetodoColorElegido", "luzFoco");
 
                 glm::mat4 vision = _camera.matrizVision();
 
@@ -315,5 +325,30 @@ namespace PAG {
             throw std::out_of_range("No existe esa luz");
         }
         _luces.erase(_luces.begin() + indice);
+    }
+
+    //Carga un png, lo guarda en la biblioteca y devuelve su posición
+    std::size_t Renderer::cargarTextura(const std::string &ruta) {
+        //Si la carga falla, el constructor de Textura lanza una excepción y no se añade nada
+        _texturas.emplace_back(ruta);
+        return _texturas.size() - 1;
+    }
+
+    //Ruta del archivo a la textura 'indice' (para mostrarla en la interfaz)
+    const std::string& Renderer::getRutaTextura(std::size_t indice) const {
+        //'at' lanza out_of_range si la textura no existe
+        return _texturas.at(indice).getRuta();
+    }
+
+    //Asigna al modelo 'indiceModelo' la textura 'indiceTextura' (-1 = ninguna)
+    void Renderer::asignarTexturaModelo(std::size_t indiceModelo, int indiceTextura) {
+        //Comprobamos que la textura existe ANTES de tocar el material
+        if (indiceTextura < -1 || indiceTextura >= static_cast<int>(_texturas.size())) {
+            throw std::out_of_range("No existe esa textura");
+        }
+        //Mismo patrón que en la GUI: copia del material, se modifica y se devuelve
+        Material material = getMaterialModelo(indiceModelo);   //Lanza out_of_range si el modelo no existe
+        material.setIndiceTextura(indiceTextura);
+        setMaterialModelo(indiceModelo, material);
     }
 } // PAG

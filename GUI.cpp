@@ -35,6 +35,8 @@ namespace PAG {
         ImGui::CreateContext();
         _selectorArchivo.SetTitle("Select an OBJ model");
         _selectorArchivo.SetTypeFilters({ ".obj" });
+        _selectorTextura.SetTitle("Select a PNG texture");
+        _selectorTextura.SetTypeFilters({ ".png" });
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
         ImGui_ImplOpenGL3_Init();
@@ -201,7 +203,7 @@ namespace PAG {
 
             //Desplegable para elegir modos
             //Lista que verá el usuario
-            const char* modos[] = {"Wireframe", "Solid"};
+            const char* modos[] = {"Wireframe", "Solid", "Textured"};
             //Selección actual (convertida a entero)
             int modoActual = static_cast<int>(r.getModo());
             //Dibujamos el desplegable
@@ -347,6 +349,65 @@ namespace PAG {
             }
         }
         ImGui::End();
+
+                //---------- Ventana "Textures": cargar texturas y asignarlas al modelo seleccionado ----------
+        ImGui::SetNextWindowPos(ImVec2(440, 420), ImGuiCond_Once);
+
+        if (ImGui::Begin("Textures", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::SetWindowFontScale(1.0f);
+            Renderer& r = Renderer::getInstancia();
+
+            //Botón que abre el selector de archivos PNG
+            if (ImGui::Button("Load PNG...")) {
+                _selectorTextura.Open();
+            }
+
+            //Biblioteca: una línea por textura cargada
+            ImGui::Text("Loaded textures:");
+            for (std::size_t t = 0; t < r.numTexturas(); ++t) {
+                ImGui::Text("%d: %s", static_cast<int>(t) + 1, r.getRutaTextura(t).c_str());
+            }
+
+            ImGui::Separator();
+
+            if (_modeloSeleccionado < 0 || _modeloSeleccionado >= static_cast<int>(r.numModelos())) {
+                ImGui::Text("Select a model first");
+            } else {
+                std::size_t i = static_cast<std::size_t>(_modeloSeleccionado);
+                ImGui::Text("Model %d", _modeloSeleccionado + 1);
+
+                int actual = r.getMaterialModelo(i).getIndiceTextura();
+                std::string previa = actual < 0 ? "None" : "Texture " + std::to_string(actual + 1);
+
+                //Desplegable con "None" y una entrada por cada textura de la biblioteca
+                if (ImGui::BeginCombo("Texture", previa.c_str())) {
+                    if (ImGui::Selectable("None", actual == -1)) {
+                        r.asignarTexturaModelo(i, -1);
+                    }
+                    for (std::size_t t = 0; t < r.numTexturas(); ++t) {
+                        std::string etiqueta = "Texture " + std::to_string(t + 1);
+                        if (ImGui::Selectable(etiqueta.c_str(), actual == static_cast<int>(t))) {
+                            r.asignarTexturaModelo(i, static_cast<int>(t));
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+            }
+        }
+        ImGui::End();
+
+        _selectorTextura.Display();
+
+        if (_selectorTextura.HasSelected()) {
+            std::string ruta = _selectorTextura.GetSelected().string();
+            try {
+                Renderer::getInstancia().cargarTextura(ruta);
+                agregarMensaje("Textura cargada: " + ruta);
+            } catch (const std::exception& e) {
+                agregarMensaje(e.what());
+            }
+            _selectorTextura.ClearSelected();
+        }
 
         //---------- Ventana "Lights": gestionar las luces de la escena ----------
 ImGui::SetNextWindowPos(ImVec2(440, 200), ImGuiCond_Once);
